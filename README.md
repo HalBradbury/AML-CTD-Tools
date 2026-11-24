@@ -32,7 +32,7 @@ Open `CTD_Data_Download.ipynb`. Set `PLATFORM = 'mac'` or `PLATFORM = 'windows'`
 Open `CTD_Data_Extraction.ipynb` (or the `_mmap` variant). Set `DATE_PATTERNS` in the **USER CONFIGURATION** cell to match the date(s) of your casts, then run all cells (`Kernel → Restart & Run All`). Dates are zero-padded automatically, so `2026-11-4` is read as `2026-11-04`. Optional settings in the same cell:
 
 - `EXCLUDED_PROFILES` — casts to leave out of the map and plots
-- `BIN_DATA` / `BIN_SIZE_M` — average each cast into depth bins (default 0.5 m) before plotting
+- `BIN_DATA` / `BIN_COORD` / `BIN_SIZE` — average each cast into depth (m) or pressure (dbar) bins (default 0.5 m) before plotting
 
 The notebook produces:
 
@@ -47,7 +47,7 @@ The notebook produces:
 
 ### 3 · Export to CSV
 
-Open `CTD_Data_Extraction_Batch.ipynb` and run all cells to process every day folder in `CTD Data/` and write one CSV per day (`YYYY-MM-DD_extracted.csv`) into that folder. Set `DATE_FILTER` to process only a month (`'2026-11'`), a day (`'2026-11-04'`) or a list of either; `None` processes everything. Set `BIN_DATA = True` to average each cast into `BIN_SIZE_M` depth bins instead of smoothing; the output is then `YYYY-MM-DD_extracted_binned0.5m.csv`, with an `n_samples` column giving the number of readings in each bin.
+Open `CTD_Data_Extraction_Batch.ipynb` and run all cells to process every day folder in `CTD Data/` and write one CSV per day (`YYYY-MM-DD_extracted.csv`) into that folder. Set `DATE_FILTER` to process only a month (`'2026-11'`), a day (`'2026-11-04'`) or a list of either; `None` processes everything. Set `BIN_DATA = True` to average each cast into bins instead of smoothing, on depth (`BIN_COORD = 'Depth'`, output `YYYY-MM-DD_extracted_binned0.5m.csv`) or pressure (`BIN_COORD = 'Pressure'`, output `YYYY-MM-DD_extracted_binned0.5dbar.csv`). An `n_samples` column gives the number of readings in each bin.
 
 ---
 
