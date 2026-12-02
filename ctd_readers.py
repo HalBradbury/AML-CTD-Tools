@@ -18,8 +18,8 @@ Formats:
   ``trim_downcast`` to keep the first downcast (``load_casts`` does this for you).
 * ``ios``  — Institute of Ocean Sciences "IOS Header" files (e.g. Line P ``.ctd`` / ``.ctd.txt``),
   already processed and binned.
-* ``cnv``  — Sea-Bird ``.cnv`` files, through ``seabird.py`` from the EOSC 473 CTD archive
-  (``Past_CTD_data/``). Put its folder on ``sys.path`` or copy ``seabird.py`` beside this file.
+* ``cnv``  — processed Sea-Bird ``.cnv`` files, through ``seabird.py`` (in this repository; keep
+  it beside this file). Raw ``.hex`` files must be converted with Sea-Bird's software first.
 
 ``read_cast(path)`` picks the reader from the file's first lines, not from its extension.
 ``add_teos10(data, lat, lon)`` adds ``p``, ``SA``, ``CT`` and ``sigma0``.
@@ -258,12 +258,12 @@ def read_ios(path, **_):
 
 # ───────────────────────────────────────────────────────────── Sea-Bird .cnv
 def read_cnv(path, **_):
-    """Read a Sea-Bird .cnv file through seabird.py (EOSC 473 CTD archive)."""
+    """Read a processed Sea-Bird .cnv file through seabird.py."""
     try:
         import seabird
     except ImportError:
-        raise ImportError('Reading .cnv files needs seabird.py from Past_CTD_data/: add that folder '
-                          'to sys.path or copy seabird.py beside ctd_readers.py.') from None
+        raise ImportError('Reading .cnv files needs seabird.py (in the AML-CTD-Tools repository) '
+                          'beside ctd_readers.py.') from None
     cast = seabird.read_cnv(path)
     data = seabird.to_house(cast)
     # Binned if the processing stage or the file's history says so (Sea-Bird BinAvg).

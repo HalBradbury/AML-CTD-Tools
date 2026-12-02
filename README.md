@@ -14,7 +14,7 @@ Developed for use in **EOSC 473/573** (Methods in Oceanography, University of Br
 | [`CTD_Data_Extraction_mmap.ipynb`](CTD_Data_Extraction_mmap.ipynb) | Same as above with station map via **py_m_map** (a Python port of M-Map which produces excellent oceanographic maps) |
 | [`CTD_Data_Extraction_Batch.ipynb`](CTD_Data_Extraction_Batch.ipynb) | Batch-process all cast files and export one CSV per day (optionally depth-binned) |
 
-Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and Sea-Bird `.cnv` (needs `seabird.py` from the EOSC 473 CTD archive on the path).
+Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and processed Sea-Bird `.cnv` (via [`seabird.py`](seabird.py)).
 
 ---
 
@@ -79,6 +79,7 @@ AML-CTD-Tools/
 ├── CTD_Data_Extraction_mmap.ipynb    # Analysis — py_m_map maps
 ├── CTD_Data_Extraction_Batch.ipynb   # Batch CSV export (optional depth binning)
 ├── ctd_readers.py                    # Cast readers: AML, IOS Header, Sea-Bird .cnv
+├── seabird.py                        # Sea-Bird .cnv reader (port of ctd_rd.m)
 ├── barkley_sound_1_navd88_2016.nc    # Multibeam bathymetry (Barkley Sound, 2016)
 └── archive/                          # Earlier notebook versions (not for student use)
 ```
