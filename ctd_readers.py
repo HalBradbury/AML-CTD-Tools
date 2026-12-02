@@ -9,6 +9,8 @@ Every reader returns ``(data, meta)``:
 * ``meta`` — a dict: ``format``, ``file``, ``time`` (a ``datetime``), ``lat``, ``lon`` (decimal
   degrees, NaN without a fix), ``station`` and ``binned`` (True when the file is already a
   processed, depth-binned downcast, so it must not be trimmed or time-smoothed again).
+  AML times come from the filename (the instrument's clock); IOS Header times are UTC.
+  A cast with no oxygen channel gets an all-NaN ``DO`` column, so the notebooks still run.
 
 Formats:
 
@@ -23,6 +25,7 @@ Formats:
 ``add_teos10(data, lat, lon)`` adds ``p``, ``SA``, ``CT`` and ``sigma0``.
 """
 import re
+import warnings
 from datetime import datetime
 from io import StringIO
 from pathlib import Path
@@ -46,8 +49,7 @@ def sniff_format(path):
         return 'ios'
     if text.lstrip().startswith('* Sea-Bird') or '# nquan' in text or '*END*' in text:
         return 'cnv'
-    if '[' in text and ('MeasurementMetadata' in text or 'Instrument' in text
-                        or Path(path).suffix.lower() == '.aml'):
+    if text.lstrip().startswith('[Header]') or 'Model=AML' in text or 'MeasurementMetadata' in text:
         return 'aml'
     if Path(path).suffix.lower() == '.aml':
         return 'aml'
@@ -117,15 +119,15 @@ def trim_downcast(data, surface_threshold=1.0):
 
 
 # ───────────────────────────────────────────────────────────── IOS Header
-_IOS_NAMES = {                    # IOS channel name -> house name; first match wins
-    'Pressure': 'Pressure',
-    'Depth': 'Depth',
-    'Temperature:Primary': 'TempCT',
-    'Temperature': 'TempCT',
-    'Salinity:T0:C0': 'Salinity',
-    'Salinity': 'Salinity',
-    'Conductivity:Primary': 'Cond',
-    'Conductivity': 'Cond',
+# house name -> IOS channel names in order of preference. A name ending in ':' matches any
+# channel that starts with it, so a cast logged on the secondary sensors (Temperature:Secondary,
+# Salinity:T1:C1) is still read; the primary sensor wins when both are present.
+_IOS_NAMES = {
+    'Pressure': ['Pressure'],
+    'Depth': ['Depth'],
+    'TempCT': ['Temperature:Primary', 'Temperature', 'Temperature:Secondary', 'Temperature:'],
+    'Salinity': ['Salinity:T0:C0', 'Salinity', 'Salinity:T1:C1', 'Salinity:'],
+    'Cond': ['Conductivity:Primary', 'Conductivity', 'Conductivity:Secondary', 'Conductivity:'],
 }
 
 
@@ -169,41 +171,75 @@ def read_ios(path, **_):
         m = re.match(r"\s*\d+\s+(\S+)\s+('[^']*'|\S+)", r)
         names.append(m.group(1))
         units.append(m.group(2).strip("'"))
-    widths, pads = [], []
+    ranges = []
+    for r in table('CHANNELS'):
+        f = re.findall(r"'[^']*'|\S+", r)            # No Name Units Minimum Maximum
+        ranges.append((_to_float(f[-2]), _to_float(f[-1])))
+    widths, pads, starts, formats = [], [], [], []
     for r in table('CHANNEL DETAIL'):
         f = re.findall(r"'[^']*'|\S+", r)            # No Pad Start Width Format Type Decimals
         pads.append(f[1].strip("'").strip())
+        starts.append(f[2].strip("'").strip())
         widths.append(int(f[3]))
+        formats.append(f[4].upper())
     if len(widths) != len(names):
         raise ValueError(f'{path.name}: CHANNELS and CHANNEL DETAIL tables disagree.')
 
     # Duplicate channel names (two oxygen channels) get their units appended.
     cols = [f'{n} [{u}]' if names.count(n) > 1 else n for n, u in zip(names, units)]
-    raw = pd.read_fwf(StringIO('\n'.join(lines[end + 1:])), widths=widths, names=cols,
-                      header=None)
+    block = StringIO('\n'.join(lines[end + 1:]))
+    if all(s.isdigit() for s in starts):        # explicit start columns (1-based)
+        raw = pd.read_fwf(block, colspecs=[(int(s) - 1, int(s) - 1 + w) for s, w in zip(starts, widths)],
+                          names=cols, header=None)
+    else:                                       # usual case: fields run on from column 1
+        raw = pd.read_fwf(block, widths=widths, names=cols, header=None)
+    for c, fmt in zip(cols, formats):          # numeric channels (F, I, E…): bad text -> NaN
+        if fmt[:1] in 'FIE':
+            raw[c] = pd.to_numeric(raw[c], errors='coerce')
     for c, pad in zip(cols, pads):
-        if pad:
+        if pad and pd.api.types.is_numeric_dtype(raw[c]):
             raw.loc[np.isclose(raw[c], float(pad)), c] = np.nan
+
+    # The header states each channel's range; a mismatch means the columns were split wrongly.
+    bad = [c for c, (lo, hi) in zip(cols, ranges)
+           if pd.api.types.is_numeric_dtype(raw[c]) and np.isfinite(lo) and np.isfinite(hi)
+           and raw[c].notna().any()
+           and not (np.isclose(raw[c].min(), lo, rtol=1e-3, atol=0.06)
+                    and np.isclose(raw[c].max(), hi, rtol=1e-3, atol=0.06))]
+    if bad:
+        warnings.warn(f'{path.name}: data range differs from the header for {bad}; '
+                      'check the columns were read correctly.')
 
     data = pd.DataFrame(index=raw.index)
     used = set()
-    for ios_name, house in _IOS_NAMES.items():
-        if house in data:
-            continue
-        for c in cols:
-            if c.split(' [')[0] == ios_name and c not in used:
-                data[house] = raw[c]
-                used.add(c)
+    channels = {}                                # house name -> IOS channel actually used
+    for house, wanted in _IOS_NAMES.items():
+        for name in wanted:
+            hit = next((c for c in cols if c not in used and (
+                c.split(' [')[0].startswith(name) if name.endswith(':')
+                else c.split(' [')[0] == name)), None)
+            if hit:
+                data[house] = raw[hit]
+                used.add(hit)
+                channels[house] = hit
                 break
-    # Oxygen: the AML reports µmol/L, so prefer mL/L (exact conversion) over µmol/kg.
-    ox_ml = [c for c in cols if c.startswith('Oxygen') and 'ml/l' in c.lower()]
-    ox_kg = [c for c in cols if c.startswith('Oxygen') and 'umol/kg' in c.lower()]
-    if ox_ml:
-        data['DO'] = raw[ox_ml[0]] * UMOL_PER_ML_O2
-        used.add(ox_ml[0])
+    # Oxygen, found by its units (the column name only carries them when two channels share a
+    # name). The AML reports µmol/L, so mL/L is used when present (an exact conversion);
+    # otherwise µmol/kg is converted with potential density, as seabird.py does.
+    unit_of = dict(zip(cols, units))
+    ox_ml = [c for c in cols if c.startswith('Oxygen') and unit_of[c].lower() == 'ml/l']
+    ox_kg = [c for c in cols if c.startswith('Oxygen') and unit_of[c].lower() == 'umol/kg']
     if ox_kg:
         data['DO_umolkg'] = raw[ox_kg[0]]
         used.add(ox_kg[0])
+    if ox_ml:
+        data['DO'] = raw[ox_ml[0]] * UMOL_PER_ML_O2
+        used.add(ox_ml[0])
+    elif ox_kg and {'TempCT', 'Salinity', 'Pressure'} <= set(data):
+        lat, lon = _deg_min(field('LATITUDE')), _deg_min(field('LONGITUDE'))
+        sa = gsw.SA_from_SP(data['Salinity'], data['Pressure'], lon, lat)
+        ct = gsw.CT_from_t(sa, data['TempCT'], data['Pressure'])
+        data['DO'] = data['DO_umolkg'] * (1000 + gsw.sigma0(sa, ct)) / 1000
     for c in cols:
         if c not in used:
             data[c] = raw[c]
@@ -216,7 +252,7 @@ def read_ios(path, **_):
     time = datetime.strptime(' '.join(m.groups()), '%Y/%m/%d %H:%M:%S') if m else None
     meta = dict(format='ios', file=path.name, time=time, lat=_deg_min(field('LATITUDE')),
                 lon=_deg_min(field('LONGITUDE')), station=field('STATION'), binned=True,
-                mission=field('MISSION'), instrument=field('MODEL'))
+                mission=field('MISSION'), instrument=field('MODEL'), channels=channels)
     return data, meta
 
 
@@ -268,6 +304,11 @@ def load_casts(file_list, surface_threshold=1.0, trim_axes=None):
     dfs, metas = [], []
     for idx, path in enumerate(file_list):
         data, meta = read_cast(path)
+        missing = [c for c in ('Depth', 'TempCT', 'Salinity') if c not in data]
+        if missing:
+            raise ValueError(f"{meta['file']}: no {missing} channel(s) found.")
+        if 'DO' not in data:
+            data['DO'] = np.nan                  # no oxygen sensor: plots stay empty, nothing breaks
         if not meta['binned']:
             if trim_axes is not None:
                 trim_axes[0].plot(data['Depth'].values)

@@ -14,7 +14,7 @@ Developed for use in **EOSC 473/573** (Methods in Oceanography, University of Br
 | [`CTD_Data_Extraction_mmap.ipynb`](CTD_Data_Extraction_mmap.ipynb) | Same as above with station map via **py_m_map** (a Python port of M-Map which produces excellent oceanographic maps) |
 | [`CTD_Data_Extraction_Batch.ipynb`](CTD_Data_Extraction_Batch.ipynb) | Batch-process all cast files and export one CSV per day (optionally depth-binned) |
 
-Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and Sea-Bird `.cnv` (needs `seabird.py` on the path).
+Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and Sea-Bird `.cnv` (needs `seabird.py` from the EOSC 473 CTD archive on the path).
 
 ---
 
@@ -42,7 +42,7 @@ The notebook produces:
 
 - Diagnostic trim plot (full record vs. downcast)
 - Station map overlaid on multibeam bathymetry
-- Multi-panel CTD profiles (temperature, salinity, DO, cDOM, pH, σ₀)
+- Multi-panel CTD profiles (the variables each cast has)
 - Multi-variable overlay profile
 - Dissolved oxygen concentration and percent saturation
 - Apparent Oxygen Utilization (AOU)
