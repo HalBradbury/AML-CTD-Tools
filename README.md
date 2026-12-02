@@ -14,6 +14,8 @@ Developed for use in **EOSC 473/573** (Methods in Oceanography, University of Br
 | [`CTD_Data_Extraction_mmap.ipynb`](CTD_Data_Extraction_mmap.ipynb) | Same as above with station map via **py_m_map** (a Python port of M-Map which produces excellent oceanographic maps) |
 | [`CTD_Data_Extraction_Batch.ipynb`](CTD_Data_Extraction_Batch.ipynb) | Batch-process all cast files and export one CSV per day (optionally depth-binned) |
 
+Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and Sea-Bird `.cnv` (needs `seabird.py` on the path).
+
 ---
 
 ## Quickstart
@@ -33,6 +35,8 @@ Open `CTD_Data_Extraction.ipynb` (or the `_mmap` variant). Set `DATE_PATTERNS` i
 
 - `EXCLUDED_PROFILES` — casts to leave out of the map and plots
 - `BIN_DATA` / `BIN_COORD` / `BIN_SIZE` — average each cast into depth (m) or pressure (dbar) bins (default 0.5 m) before plotting
+- `FILE_GLOBS` / `DATA_DIRS_OVERRIDE` — which files to read, and from which folders instead of `CTD Data/<date>`
+- `PROFILE_MAX_DEPTH` — deepest depth on the profile plots (default 30 m; `None` for the whole cast)
 
 The notebook produces:
 
@@ -74,6 +78,7 @@ AML-CTD-Tools/
 ├── CTD_Data_Extraction.ipynb         # Analysis — cartopy maps
 ├── CTD_Data_Extraction_mmap.ipynb    # Analysis — py_m_map maps
 ├── CTD_Data_Extraction_Batch.ipynb   # Batch CSV export (optional depth binning)
+├── ctd_readers.py                    # Cast readers: AML, IOS Header, Sea-Bird .cnv
 ├── barkley_sound_1_navd88_2016.nc    # Multibeam bathymetry (Barkley Sound, 2016)
 └── archive/                          # Earlier notebook versions (not for student use)
 ```
