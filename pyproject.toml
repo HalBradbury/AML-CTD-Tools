@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aml-ctd-tools"
+version = "0.1.0"
+description = "Read, trim and convert CTD casts from AML-6, IOS Header and Sea-Bird .cnv files"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Hal Bradbury" }]
+dependencies = [
+    "numpy",
+    "pandas",
+    "gsw",
+]
+
+[project.optional-dependencies]
+# Plotting helpers in aml_ctd_tools.seabird
+plot = ["matplotlib"]
+# Everything the notebooks in the repository need (py_m_map is installed separately)
+notebooks = [
+    "matplotlib",
+    "xarray",
+    "netCDF4",
+    "cmocean",
+    "seaborn",
+    "cartopy",
+    "jupyter",
+]
+# SFTP download from the AML-6 on Windows
+download = ["paramiko"]
+
+[project.urls]
+Repository = "https://github.com/HalBradbury/AML-CTD-Tools"
+
+[tool.setuptools]
+packages = ["aml_ctd_tools"]

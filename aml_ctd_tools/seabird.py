@@ -19,7 +19,7 @@ reports and what the curated session CSVs use.
 
 Usage
 -----
-    import seabird
+    from aml_ctd_tools import seabird
     cast = seabird.read_cnv(path)                 # one cast
     df   = seabird.load_archive("ALLCTD")         # every final-stage cast, one long frame
     seabird.plot_profiles(df)                     # same figure the AML scripts draw

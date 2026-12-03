@@ -15,3 +15,8 @@ CTD Data/
 
 # macOS
 .DS_Store
+
+# Packaging
+build/
+dist/
+*.egg-info/

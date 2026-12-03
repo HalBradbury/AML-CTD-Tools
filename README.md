@@ -14,7 +14,7 @@ Developed for use in **EOSC 473/573** (Methods in Oceanography, University of Br
 | [`CTD_Data_Extraction_mmap.ipynb`](CTD_Data_Extraction_mmap.ipynb) | Same as above with station map via **py_m_map** (a Python port of M-Map which produces excellent oceanographic maps) |
 | [`CTD_Data_Extraction_Batch.ipynb`](CTD_Data_Extraction_Batch.ipynb) | Batch-process all cast files and export one CSV per day (optionally depth-binned) |
 
-Casts are read by [`ctd_readers.py`](ctd_readers.py): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and processed Sea-Bird `.cnv` (via [`seabird.py`](seabird.py)).
+Casts are read by the `aml_ctd_tools` package ([`aml_ctd_tools/ctd_readers.py`](aml_ctd_tools/ctd_readers.py)): AML `.aml`, IOS Header (`.ctd`, `.ctd.txt`) and processed Sea-Bird `.cnv` (via [`aml_ctd_tools/seabird.py`](aml_ctd_tools/seabird.py)). The notebooks import it straight from this folder, so it need not be installed to use them; install it with pip (below) to use the readers from anywhere else.
 
 ---
 
@@ -55,6 +55,28 @@ Open `CTD_Data_Extraction_Batch.ipynb` and run all cells to process every day fo
 
 ---
 
+## Installing the readers with pip
+
+The cast readers install as a Python package, `aml-ctd-tools` (imported as `aml_ctd_tools`):
+
+```bash
+pip install git+https://github.com/HalBradbury/AML-CTD-Tools.git   # from GitHub
+pip install -e .                                                    # from a local clone, editable
+pip install -e ".[notebooks]"                                       # plus everything the notebooks use
+```
+
+Optional extras: `plot` (matplotlib, for `seabird.plot_profiles` / `plot_ts`), `notebooks` (the notebook dependencies except `py_m_map`) and `download` (`paramiko`, for the Windows download notebook). The package installs only the readers; the notebooks and the bathymetry file stay in the repository.
+
+```python
+from aml_ctd_tools import read_cast, trim_downcast, add_teos10
+
+data, meta = read_cast('aml_log_2026-11-04_10-15-00.aml')
+data = trim_downcast(data)
+data = add_teos10(data, meta['lat'], meta['lon'])
+```
+
+---
+
 ## Dependencies
 
 Install into a conda environment:
@@ -78,8 +100,11 @@ AML-CTD-Tools/
 ├── CTD_Data_Extraction.ipynb         # Analysis — cartopy maps
 ├── CTD_Data_Extraction_mmap.ipynb    # Analysis — py_m_map maps
 ├── CTD_Data_Extraction_Batch.ipynb   # Batch CSV export (optional depth binning)
-├── ctd_readers.py                    # Cast readers: AML, IOS Header, Sea-Bird .cnv
-├── seabird.py                        # Sea-Bird .cnv reader (port of ctd_rd.m)
+├── aml_ctd_tools/                    # pip-installable package
+│   ├── ctd_readers.py                #   Cast readers: AML, IOS Header, Sea-Bird .cnv
+│   └── seabird.py                    #   Sea-Bird .cnv reader (port of ctd_rd.m)
+├── pyproject.toml                    # Package metadata for pip
+├── LICENSE                           # MIT Licence
 ├── barkley_sound_1_navd88_2016.nc    # Multibeam bathymetry (Barkley Sound, 2016)
 └── archive/                          # Earlier notebook versions (not for student use)
 ```
@@ -106,3 +131,9 @@ The notebooks expect cast files to be organised as follows (created automaticall
 - On **macOS**, the download notebook uses `/usr/bin/expect` to drive `sftp` interactively. This is required because macOS Local Network privacy restrictions block Python's `socket` module and `nc` from reaching the instrument's local-network IP (172.18.x.x).
 - The **browser** you use to run JupyterLab must also have Local Network access enabled. On macOS, go to **System Settings → Privacy & Security → Local Network** and ensure your browser is toggled on. If the toggle is missing, open any notebook cell and run a command — macOS will prompt you to grant access.
 - On **Windows**, the download notebook uses `paramiko` for SFTP and `netsh` for WiFi management.
+
+---
+
+## Licence
+
+Released under the [MIT Licence](LICENSE).
