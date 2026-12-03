@@ -20,3 +20,6 @@ CTD Data/
 build/
 dist/
 *.egg-info/
+
+# Earlier notebook versions, kept locally only
+archive/
