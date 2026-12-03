@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aml-ctd-tools"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read, trim and convert CTD casts from AML-6, IOS Header and Sea-Bird .cnv files"
 readme = "README.md"
 requires-python = ">=3.9"

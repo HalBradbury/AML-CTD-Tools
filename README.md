@@ -22,7 +22,7 @@ Casts are read by the `aml_ctd_tools` package ([`aml_ctd_tools/ctd_readers.py`](
 
 ### 1 · Download cast files
 
-Open `CTD_Data_Download.ipynb`. Set `PLATFORM = 'mac'` or `PLATFORM = 'windows'` at the top of the configuration cell, then run all cells. The notebook will:
+Open `CTD_Data_Download.ipynb` on a laptop, not JupyterHub: it uses the laptop's WiFi to reach the CTD. Set `PLATFORM = 'mac'` or `PLATFORM = 'windows'` at the top of the configuration cell, then run all cells. The notebook will:
 
 1. Connect to the AML-6 WiFi network (`AML_A60178`).
 2. List available cast files on the instrument.
@@ -102,11 +102,12 @@ AML-CTD-Tools/
 ├── CTD_Data_Extraction_Batch.ipynb   # Batch CSV export (optional depth binning)
 ├── aml_ctd_tools/                    # pip-installable package
 │   ├── ctd_readers.py                #   Cast readers: AML, IOS Header, Sea-Bird .cnv
-│   └── seabird.py                    #   Sea-Bird .cnv reader (port of ctd_rd.m)
+│   ├── seabird.py                    #   Sea-Bird .cnv reader (port of ctd_rd.m)
+│   ├── processing.py                 #   Smoothing, binning and date checks
+│   └── download.py                   #   AML-6 WiFi/SFTP helpers
 ├── pyproject.toml                    # Package metadata for pip
 ├── LICENSE                           # MIT Licence
-├── barkley_sound_1_navd88_2016.nc    # Multibeam bathymetry (Barkley Sound, 2016)
-└── archive/                          # Earlier notebook versions (not for student use)
+└── barkley_sound_1_navd88_2016.nc    # Multibeam bathymetry (Barkley Sound, 2016)
 ```
 
 ---
